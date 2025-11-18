@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport‑fit=cover"/>
+<title>VTX — Garmin G5 HSI Trainer</title>
+<meta name="theme-color" content="#071426">
+<style>
+  /* --- G5 HSI style: colors & layout --- */
+  :root{
+    --bg:#061218;
+    --panel:#061826;
+    --glass:#081b28;
+    --accent:#00b8ff;
+    --white:#eaf6ff;
+    --muted:#9fbfd8;
+    --shadow: 0 10px 30px rgba(0,0,0,0.6);
+    --radius:14px;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,ui‑sans‑serif,system-ui,‑apple‑system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial;background:linear-gradient(180deg,var(--bg),#04121a);color:var(--white);display:flex;align-items:center;justify-content:center;padding:12px;}
+  .app{width:100%;max-width:920px;background:linear-gradient(180deg,#071426,#04101a);border-radius:12px;padding:12px;box-shadow:var(--shadow);box‑sizing:border-box;}
+  header{display:flex;align‑items:center;gap:12px;margin‑bottom:10px;}
+  .logo{width:56px;height:56px;border‑radius:8px;background:linear-gradient(180deg,#022433,#053a4a);display:flex;align‑items:center;justify‑content:center;border:1px solid rgba(255,255,255,0.04);}
+  .logo .t{font‑weight:800;color:var(--accent);letter‑spacing:1px}
+  h1{font‑size:16px;margin:0;color:var(--muted)}
+  .main{display:flex;gap:12px;flex‑wrap:wrap;align‑items:flex‑start}
+  .left{flex:1;min‑width:360px;display:flex;align‑items:center;justify‑content:center;padding:6px}
+  .right{width:360px;min‑width:280px;padding:6px;display:flex;flex‑direction:column;gap:8px}
+
+  /* HSI instrument */
+  .hsi{width:360px;height:360px;border‑radius:12px;background:linear-gradient(180deg,#062025,#021018);display:flex;align‑items:center;justify‑content:center;position:relative;border:1px solid rgba(255,255,255,0.04);box‑shadow:0 8px 28px rgba(0,0,0,0.6)}
+  .bezel{position:absolute;inset:8px;border‑radius:8px;box‑shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+  .rotor{width:310px;height:310px;border‑radius:50%;position:relative;overflow:hidden;transform:rotate(0deg);transition:transform 300ms cubic‑bezier(.2,.9,.2,1)}
+  .rose{position:absolute;inset:0;display:flex;align‑items:center;justify‑content:center;pointer‑events:none}
+  .tick{position:absolute;width:2px;height:14px;background:rgba(255,255,255,0.85);top:10px;left:50%;transform‑origin:50% 120px}
+  .label{position:absolute;top:14px;left:50%;transform:translateX(‑50%);font‑weight:700;color:var(--white);font‑size:12px}
+  .cardinal{position:absolute;font‑weight:800;color:var(--muted);font‑size:13px}
+  .cardinal.N{top:6px;left:50%;transform:translateX(‑50%)}
+  .cardinal.E{right:8px;top:50%;transform:translateY(‑50%)}
+  .cardinal.S{bottom:6px;left:50%;transform:translateX(‑50%)}
+  .cardinal.W{left:8px;top:50%;transform:translateY(‑50%)}
+
+  .course‑pointer{position:absolute;width:6px;height:120px;left:50%;top:18px;transform‑origin:50% 88px;border‑radius:4px;background:linear-gradient(180deg,var(--accent),#64e0ff);box‑shadow:0 8px 20px rgba(0,184,255,0.12)}
+  .cdi{position:absolute;left:50%;top:18px;width:6px;height:160px;transform‑origin:50% 120px;border‑radius:3px;background:linear-gradient(180deg,#fff,#bcd9ff);box‑shadow:0 6px 18px rgba(0,0,0,0.6)}
+  .cdi‑scale{position:absolute;left:50%;top:8px;transform:translateX(‑50%);height:20px;width:140px;border‑radius:8px;display:flex;align‑items:center;justify‑content:center;pointer‑events:none}
+  .dot{width:10px;height:10px;border‑radius:50%;background:#ffd24d;position:absolute;bottom:20px;left:50%;transform:translateX(‑50%);box‑shadow:0 4px 12px rgba(255,210,77,0.12)}
+
+  .center{position:absolute;width:170px;height:62px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));backdrop‑filter:blur(4px);border‑radius:8px;display:flex;flex‑direction:column;align‑items:center;justify‑content:center;border:1px solid rgba(255,255,255,0.03)}
+  .course‑val{font‑size:20px;font‑weight:900;color:var(--accent);letter‑spacing:1px}
+  .tofrom{font‑size:12px;color:var(--muted);margin‑top:4px}
+
+  .heading‑needle{position:absolute;width:6px;height:150px;background:linear-gradient(180deg,#ff6b6b,#ffb6b6);border‑radius:4px;top:10px;left:50%;transform‑origin:50% 86px}
+  .heading‑bug{position:absolute;width:12px;height:36px;background:var(--accent);border‑radius:8px;top:8px;left:50%;transform‑origin:50% 12px}
+
+  .nav‑flag{position:absolute;top:10px;right:14px;background:#ff6b6b;color:#111;padding:6px 8px;border‑radius:6px;font‑weight:800;display:flex;align‑items:center;justify‑content:center;box‑shadow:0 6px 18px rgba(255,107,107,0.08)}
+  .nav‑flag.hidden{display:none}
+
+  .panel{background:linear-gradient(180deg,#061826,#041019);border‑radius:10px;padding:10px;border:1px solid rgba(255,255,255,0.03)}
+  label{display:block;font‑size:12px;color:var(--muted);margin‑bottom:6px}
+  input[type=number],select{width:100%;padding:8px;border‑radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--white);font‑size:15px}
+  .row{display:flex;gap:8px}
+  .btn{padding:10px;border‑radius:8px;border:none;background:var(--accent);color:#00131a;font‑weight:700;cursor:pointer}
+  .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);font‑weight:700}
+
+  .small{font‑size:13px;color:var(--muted)}
+  .hint{font‑size:13px;color:var(--muted);margin‑top:8px}
+  footer{display:flex;justify‑content:space‑between;align‑items:center;margin‑top:8px;font‑size:12px;color:var(--muted)}
+  @media (max‑width:720px){ .main{flex‑direction:column‑reverse} .right{width:100%} .hsi{width:300px;height:300px} .rotor{width:260px;height:260px} }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div class="logo"><div class="t">VTX</div></div>
+      <div>
+        <h1>Garmin G5 — HSI Trainer</h1>
+        <div class="small">Touch to rotate OBS, tap to set heading bug. Add to Home Screen for app‑like use.</div>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="left">
+        <div class="hsi" role="img" aria‑label="Garmin G5 style HSI">
+          <div class="bezel"></div>
+          <div class="rotor" id="rotor">
+            <div class="rose" id="rose"></div>
+
+            <div class="heading‑needle" id="headingNeedle" style="transform:rotate(0deg)"></div>
+            <div class="heading‑bug" id="headingBug" style="transform:rotate(0deg)"></div>
+
+            <div class="course‑pointer" id="coursePointer" style="transform:rotate(0deg)"></div>
+            <div class="cdi" id="cdi" style="transform:translateX(0px)"></div>
+            <div class="cdi‑scale">
+              <div style="width:6px;height:6px;border‑radius:3px;background:#fff;margin‑right:6px;opacity:0.6"></div>
+              <div style="width:6px;height:6px;border‑radius:3px;background:#fff;margin‑left:6px;opacity:0.6"></div>
+            </div>
+            <div class="dot"></div>
+
+            <div class="center" id="centerCard">
+              <div class="course‑val" id="courseDisplay">090</div>
+              <div class="tofrom" id="toFrom">--</div>
+            </div>
+
+            <div class="cardinal N">N</div>
+            <div class="cardinal E">E</div>
+            <div class="cardinal S">S</div>
+            <div class="cardinal W">W</div>
+          </div>
+
+          <div class="nav‑flag hidden" id="navFlag">NAV</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="panel">
+          <label>Present Heading (°)</label>
+          <input id="present" type="number" min="0" max="359" value="045"/>
+
+          <div style="height:8px"></div>
+          <label>Heading Bug (°) — tap dial or enter</label>
+          <input id="bugInput" type="number" min="0" max="359" value="090"/>
+        </div>
+
+        <div class="panel">
+          <label>OB S / Course</label>
+          <div style="display:flex;gap:8px">
+            <button class="btn secondary" id="decObs">◀</button>
+            <input id="obsInput" type="number" min="0" max="359" value="090" style="flex:1;padding:8px;border‑radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--white);font‑size:15px"/>
+            <button class="btn secondary" id="incObs">▶</button>
+          </div>
+          <div class="hint">Drag the OBS knob on the instrument or use the arrows.</div>
+          <div style="height:8px"></div>
+          <label>Scenario</label>
+          <select id="scenario">
+            <option value="intercept">Intercept</option>
+            <option value="hold">Hold</option>
+            <option value="drill">Drill</option>
+          </select>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="margin‑bottom:8px">
+            <button class="btn" id="apply">Apply</button>
+            <button class="btn secondary" id="liveToggle">Use Live Compass</button>
+          </div>
+          <div class="row">
+            <button class="btn secondary" id="random">Random</button>
+            <button class="btn secondary" id="reset">Reset</button>
+          </div>
+          <div class="hint" id="feedback">Ready — set headings and tap Apply.</div>
+        </div>
+
+        <div class="panel">
+          <div class="small">Save / Clear</div>
+          <div style="display:flex;gap:8px;margin‑top:8px">
+            <button class="btn secondary" id="save">Save</button>
+            <button class="btn secondary" id="clear">Clear Saved</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">G5‑style HSI — VTX Trainer</div>
+      <div class="small" id="status">Local</div>
+    </footer>
+  </div>
+
+<script>
+(function(){
+  function norm360(n){ n = Number(n); if (isNaN(n)) n=0; n = ((Math.round(n)%360)+360)%360; return n; }
+  function pad3(n){ return String(n).padStart(3,'0'); }
+  function shortestDiff(a,b){ let d = ((b‑a+540)%360)‑180; return d; }
+
+  const rotor = document.getElementById('rotor');
+  const rose = document.getElementById('rose');
+  const presentInput = document.getElementById('present');
+  const bugInput = document.getElementById('bugInput');
+  const obsInput = document.getElementById('obsInput');
+  const applyBtn = document.getElementById('apply');
+  const liveBtn = document.getElementById('liveToggle');
+  const decObs = document.getElementById('decObs');
+  const incObs = document.getElementById('incObs');
+  const randomBtn = document.getElementById('random');
+  const resetBtn = document.getElementById('reset');
+  const headingNeedle = document.getElementById('headingNeedle');
+  const headingBug = document.getElementById('headingBug');
+  const coursePointer = document.getElementById('coursePointer');
+  const cdi = document.getElementById('cdi');
+  const courseDisplay = document.getElementById('courseDisplay');
+  const toFrom = document.getElementById('toFrom');
+  const navFlag = document.getElementById('navFlag');
+  const feedback = document.getElementById('feedback');
+  const saveBtn = document.getElementById('save');
+  const clearBtn = document.getElementById('clear');
+  const status = document.getElementById('status');
+
+  function buildRose(){
+    rose.innerHTML = '';
+    for (let i=0;i<360;i+=5){
+      const tick = document.createElement('div');
+      tick.className = 'tick';
+      tick.style.transform = `rotate(${i}deg) translateY(‑120px)`;
+      tick.style.opacity = (i%30===0)?'1':'0.45';
+      tick.style.height = (i%30===0)?'18px':'12px';
+      rose.appendChild(tick);
+      if (i%30===0){
+        const lab = document.createElement('div');
+        lab.className = 'label';
+        lab.style.transform = `rotate(${i}deg) translateY(‑118px) rotate(${‑i}deg)`;
+        lab.textContent = String(i===0?360:i).padStart(3,'0');
+        rose.appendChild(lab);
+      }
+    }
+  }
+  buildRose();
+
+  let present = norm360(presentInput.value);
+  let bug = norm360(bugInput.value);
+  let obs = norm360(obsInput.value || 90);
+  let liveEnabled = false;
+  let orientationHandler = null;
+
+  function updateVisuals(){
+    rotor.style.transform = `rotate(${present}deg)`;
+    headingNeedle.style.transform = `rotate(${present}deg)`;
+    headingBug.style.transform = `rotate(${bug}deg)`;
+    coursePointer.style.transform = `rotate(${obs}deg)`;
+    const inbound = norm360(obs + 180);
+    let diff = shortestDiff(present, inbound);
+    const maxPixel = 75;
+    let def = Math.max(-1, Math.min(1, -diff/10));
+    let translate = def * maxPixel;
+    cdi.style.transform = `translateX(${translate}px)`;
+    courseDisplay.textContent = pad3(inbound);
+    const absDiff = Math.abs(shortestDiff(present, inbound));
+    toFrom.textContent = (absDiff <= 90) ? 'TO' : 'FROM';
+    if (isNaN(obs)) navFlag.classList.remove('hidden'); else navFlag.classList.add('hidden');
+  }
+
+  presentInput.addEventListener('change', ()=>{
+    present = norm360(presentInput.value);
+    updateVisuals();
+  });
+  bugInput.addEventListener('change', ()=>{
+    bug = norm360(bugInput.value);
+    updateVisuals();
+  });
+  obsInput.addEventListener('change', ()=>{
+    obs = norm360(obsInput.value);
+    updateVisuals();
+  });
+  decObs.addEventListener('click', ()=>{
+    obs = norm360(obs - 1);
+    obsInput.value = obs;
+    updateVisuals();
+  });
+  incObs.addEventListener('click', ()=>{
+    obs = norm360(obs + 1);
+    obsInput.value = obs;
+    updateVisuals();
+  });
+  applyBtn.addEventListener('click', ()=>{
+    present = norm360(presentInput.value);
+    bug = norm360(bugInput.value);
+    obs = norm360(obsInput.value);
+    updateVisuals();
+    feedback.textContent = 'Applied — use scenario controls for drills.';
+  });
+  randomBtn.addEventListener('click', ()=>{
+    present = Math.floor(Math.random()*360);
+    bug = Math.floor(Math.random()*360);
+    obs = [90,180,270,360,45,225,140][Math.floor(Math.random()*7)];
+    presentInput.value = present; bugInput.value = bug; obsInput.value = obs;
+    updateVisuals();
+    feedback.textContent = 'Randomized.';
+  });
+  resetBtn.addEventListener('click', ()=>{
+    present = 45; bug = 90; obs = 90; presentInput.value = present; bugInput.value = bug; obsInput.value = obs;
+    updateVisuals(); feedback.textContent = 'Reset.';
+  });
+
+  function save(){
+    try{
+      localStorage.setItem('vtx_g5_state', JSON.stringify({present,bug,obs}));
+      feedback.textContent = 'Saved settings.';
+      status.textContent = 'Saved';
+    }catch(e){ feedback.textContent = 'Save failed.';}
+  }
+  function load(){
+    try{
+      const s = JSON.parse(localStorage.getItem('vtx_g5_state')||'null');
+      if (s){ present=s.present; bug=s.bug; obs=s.obs; presentInput.value=present; bugInput.value=bug; obsInput.value=obs; updateVisuals(); feedback.textContent='Loaded.'; status.textContent='Saved'; }
+    }catch(e){}
+  }
+  saveBtn.addEventListener('click', save);
+  clearBtn.addEventListener('click', ()=>{
+    localStorage.removeItem('vtx_g5_state'); feedback.textContent='Cleared saved.'; status.textContent='Local';
+  });
+  load();
+
+  const hsiEl = document.querySelector('.hsi');
+  hsiEl.addEventListener('click', function(e){
+    const rect = hsiEl.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top + rect.height/2;
+    const dx = e.clientX - cx;
+    const dy = e.clientY - cy;
+    const ang = Math.atan2(-dx, -dy) * 180 / Math.PI;
+    const deg = norm360(Math.round(ang));
+    bug = deg;
+    bugInput.value = bug;
+    updateVisuals();
+    feedback.textContent = `Heading bug set to ${pad3(bug)}°`;
+  });
+
+  let dragging=false, dragStart=0, obsStart=0;
+  hsiEl.addEventListener('touchstart', function(ev){
+    if(ev.touches.length===1){ dragging=true; dragStart=ev.touches[0].clientY; obsStart=obs; }
+  }, {passive:true});
+  hsiEl.addEventListener('touchmove', function(ev){
+    if(!dragging) return;
+    const dy = dragStart - ev.touches[0].clientY;
+    const delta = Math.round(dy/2);
+    obs = norm360(obsStart + delta);
+    obsInput.value = obs;
+    updateVisuals();
+  }, {passive:true});
+  hsiEl.addEventListener('touchend', function(){ dragging=false; });
+
+  async function enableLiveCompass(){
+    if(typeof DeviceOrientationEvent !=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+      try{
+        const p = await DeviceOrientationEvent.requestPermission();
+        if(p !== 'granted'){ feedback.textContent='Permission denied for device orientation.'; return; }
+      }catch(e){ feedback.textContent='Permission request failed.'; return; }
+    }
+    orientationHandler = function(e){
+      let heading = null;
+      if(e.webkitCompassHeading !== undefined && e.webkitCompassHeading !== null){
+        heading = e.webkitCompassHeading;
+      }else if(typeof e.alpha === 'number'){
+        heading = 360 - e.alpha;
+      }
+      if(heading !== null){
+        present = norm360(heading);
+        presentInput.value = present;
+        updateVisuals();
+      }
+    };
+    window.addEventListener('deviceorientation', orientationHandler, true);
+    liveEnabled = true;
+    liveBtn.textContent = 'Live Compass: ON';
+    feedback.textContent = 'Live compass enabled (if supported).';
+  }
+
+  function disableLiveCompass(){
+    if(orientationHandler) window.removeEventListener('deviceorientation', orientationHandler, true);
+    liveEnabled = false;
+    liveBtn.textContent = 'Use Live Compass';
+    feedback.textContent = 'Live compass disabled.';
+  }
+
+  liveBtn.addEventListener('click', ()=>{ if(!liveEnabled) enableLiveCompass(); else disableLiveCompass(); });
+
+  updateVisuals();
+  window.addEventListener('keydown', function(e){
+    if(e.key==='r'){ randomBtn.click(); }
+    if(e.key==='s'){ document.getElementById('save').click(); }
+  });
+})();
+</script>
+</body>
+</html>
